@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TimestampConverter - 时间戳转换器</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;}
+.app{max-width:700px;margin:0 auto;padding:20px;}
+.header{text-align:center;margin-bottom:20px;}
+.header h1{font-size:1.5em;} .header h1 span{color:#f59e0b;}
+.card{background:#1e293b;border-radius:12px;padding:20px;margin-bottom:16px;}
+.card h2{font-size:14px;color:#94a3b8;margin-bottom:12px;}
+input{width:100%;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:14px;font-size:16px;font-family:monospace;}
+input:focus{outline:none;border-color:#f59e0b;}
+.btn{padding:12px 24px;background:#f59e0b;color:#000;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;margin:8px 8px 8px 0;}
+.results{background:#0f172a;border-radius:8px;padding:16px;margin-top:12px;}
+.result-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1e293b;cursor:pointer;}
+.result-row:last-child{border-bottom:none;}
+.result-row .label{color:#64748b;font-size:13px;}
+.result-row .value{color:#f59e0b;font-family:monospace;font-size:13px;}
+.now-btns{display:flex;gap:8px;flex-wrap:wrap;}
+.now-btns button{padding:6px 14px;background:#0f172a;border:1px solid #334155;color:#94a3b8;border-radius:6px;cursor:pointer;font-size:12px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header"><h1>Timestamp<span>Converter</span></h1></div>
+  
+  <div class="card">
+    <h2>时间戳</h2>
+    <input type="number" id="ts" placeholder="输入时间戳(秒)..." oninput="fromTs()">
+    <div class="now-btns">
+      <button onclick="now10()">当前秒</button>
+      <button onclick="now13()">当前毫秒</button>
+    </div>
+  </div>
+  
+  <div class="card">
+    <h2>日期时间</h2>
+    <input type="datetime-local" id="dt" onchange="toTs()">
+    <div class="now-btns">
+      <button onclick="setNow()">设为现在</button>
+    </div>
+  </div>
+  
+  <div class="card">
+    <h2>结果</h2>
+    <div class="results" id="results"></div>
+  </div>
+</div>
+
+<script>
+function fromTs() {
+  const ts = document.getElementById('ts').value;
+  if (!ts) return;
+  const ms = ts.length === 13 ? parseInt(ts) : parseInt(ts) * 1000;
+  const d = new Date(ms);
+  render(d);
+}
+
+function toTs() {
+  const dt = document.getElementById('dt').value;
+  if (!dt) return;
+  const d = new Date(dt);
+  render(d);
+}
+
+function now10() {
+  document.getElementById('ts').value = Math.floor(Date.now() / 1000);
+  fromTs();
+}
+
+function now13() {
+  document.getElementById('ts').value = Date.now();
+  fromTs();
+}
+
+function setNow() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  document.getElementById('dt').value = local.toISOString().slice(0, 16);
+  toTs();
+}
+
+function render(d) {
+  if (isNaN(d.getTime())) return;
+  const data = [
+    ['Unix时间戳(秒)', Math.floor(d.getTime() / 1000)],
+    ['Unix时间戳(毫秒)', d.getTime()],
+    ['ISO 8601', d.toISOString()],
+    ['UTC', d.toUTCString()],
+    ['本地日期', d.toLocaleDateString('zh-CN')],
+    ['本地时间', d.toLocaleTimeString('zh-CN')],
+    ['完整本地', d.toLocaleString('zh-CN')],
+    ['相对时间', getRelative(d)],
+  ];
+  document.getElementById('results').innerHTML = data.map(([k,v]) => `
+    <div class="result-row" onclick="copy('${v}')">
+      <span class="label">${k}</span>
+      <span class="value">${v}</span>
+    </div>
+  `).join('');
+}
+
+function getRelative(d) {
+  const diff = Date.now() - d.getTime();
+  const abs = Math.abs(diff);
+  const past = diff > 0;
+  if (abs < 60000) return past ? '刚刚' : '即将';
+  if (abs < 3600000) return past ? Math.floor(abs/60000)+'分钟前' : Math.floor(abs/60000)+'分钟后';
+  if (abs < 86400000) return past ? Math.floor(abs/3600000)+'小时前' : Math.floor(abs/3600000)+'小时后';
+  return past ? Math.floor(abs/86400000)+'天前' : Math.floor(abs/86400000)+'天后';
+}
+
+function copy(v) {
+  navigator.clipboard.writeText(String(v));
+}
+
+setNow();
+</script>
+</body>
+</html>
